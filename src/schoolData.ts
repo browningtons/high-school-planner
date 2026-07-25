@@ -192,11 +192,28 @@ export const REQUIRED_CATEGORIES: GenEdCategory[] = [
 ];
 
 // --- SCHOOL PRESETS (for ?school= URL param) ---
+export interface SupportContact {
+  name: string;
+  role: string;
+  assignment?: string; // e.g. "Last Names: A-Di"
+  email?: string;
+}
+
 export interface SchoolPreset {
   slug: string;
   name: string;
   logo?: string;
   colors: string[]; // [primary, accent, bg, secondary, highlight]
+  /**
+   * Real counseling team for this school, sourced from the school's own
+   * published counseling page. Names, roles, and caseload splits only —
+   * contact details are deliberately NOT republished here; the UI links
+   * back to the school's page instead. Omit to fall back to the generic
+   * placeholder team.
+   */
+  supportTeam?: SupportContact[];
+  supportTeamUrl?: string;
+  supportTeamSource?: string;
 }
 
 export const SCHOOL_PRESETS: SchoolPreset[] = [
@@ -205,6 +222,17 @@ export const SCHOOL_PRESETS: SchoolPreset[] = [
     name: 'Ogden High School',
     logo: '/ogden_high.png',
     colors: ['#000000', '#e05f27', '#ffffff', '#1a1a1a', '#f07a45'],
+    // Source: https://www.ogdensd.org/o/ohs/page/counseling (public, retrieved 2026-07-24)
+    supportTeam: [
+      { name: 'Tyler Harlan', role: 'School Counselor', assignment: 'Last Names: A-Di' },
+      { name: 'Mark Allen', role: 'School Counselor', assignment: 'Last Names: Do-Lee' },
+      { name: 'Amy Green', role: 'Lead Counselor', assignment: 'Last Names: Lei-Ri' },
+      { name: 'Catherine Sanchez-Guadarrama', role: 'School Counselor', assignment: 'Last Names: Ro-Z' },
+      { name: 'Andrew Burton', role: 'IB / AP Coordinator' },
+      { name: 'Debra Francis', role: 'College & Career Center Coordinator' },
+    ],
+    supportTeamUrl: 'https://www.ogdensd.org/o/ohs/page/counseling',
+    supportTeamSource: 'Ogden High School counseling page',
   },
   {
     slug: 'ben-lomond',

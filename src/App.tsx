@@ -10,7 +10,7 @@ import {
   SKILL_PATHS,
   YEAR_LABELS,
 } from './schoolData';
-import type { GenEdCategory, HighSchoolCourse, SkillPath, YearBucket, YearlySchedule } from './schoolData';
+import type { GenEdCategory, HighSchoolCourse, SkillPath, SupportContact, YearBucket, YearlySchedule } from './schoolData';
 import DraftDay from './DraftDay';
 
 // --- DATA STRUCTURES ---
@@ -445,6 +445,23 @@ const AdminDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 const BOOKING_URL = 'mailto:browningtons@gmail.com?subject=School%20Planner%20-%20Schedule%20a%2015-Min%20Call';
 
+// Feedback mode (?feedback=1): the ask is "tell me what's wrong", not "buy this".
+// Used for links sent to counselors reviewing a school-branded demo.
+const FEEDBACK_EMAIL = 'browningtons@gmail.com';
+
+const feedbackMailto = (schoolName: string) =>
+  `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(
+    `Planner feedback — ${schoolName}`
+  )}&body=${encodeURIComponent(
+    `What's wrong or missing (be blunt — that's the useful part):\n\n\n` +
+      `What a counselor would actually need before using this with a student:\n\n\n` +
+      `Anything in the course data that isn't right for ${schoolName}:\n\n\n`
+  )}`;
+
+// Max realistic savings = the full associate-degree target at the modeled
+// per-credit tuition. Derived so the hero can never drift from the calculator.
+const MAX_MODELED_SAVINGS = 60 * ESTIMATED_TUITION_PER_CREDIT;
+
 const App: React.FC = () => {
   const [selectedPathId, setSelectedPathId] = useState<SkillPath['id']>('tech');
   const [showFullCatalog, setShowFullCatalog] = useState(false);
@@ -462,6 +479,10 @@ const App: React.FC = () => {
   const [selectedPreviewThemeId, setSelectedPreviewThemeId] = useState<string>(IMPORTER_COLOR_SCHEMES[0].id);
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [previewSchoolName, setPreviewSchoolName] = useState('Your School');
+  const [supportTeam, setSupportTeam] = useState<SupportContact[]>(COUNSELORS);
+  const [supportTeamUrl, setSupportTeamUrl] = useState<string | undefined>(undefined);
+  const [supportTeamSource, setSupportTeamSource] = useState<string | undefined>(undefined);
+  const [feedbackMode, setFeedbackMode] = useState(false);
   const [pathAssignments, setPathAssignments] = useState<Record<SkillPath['id'], PathAssignments>>(
     () => {
       try {
@@ -522,6 +543,7 @@ const App: React.FC = () => {
   // Load school preset from URL param on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setFeedbackMode(params.get('feedback') === '1');
     const slug = params.get('school');
     if (!slug) return;
     const preset = SCHOOL_PRESETS.find((p) => p.slug === slug);
@@ -529,6 +551,11 @@ const App: React.FC = () => {
     setPreviewSchoolName(preset.name);
     setSchoolColors(preset.colors);
     if (preset.logo) setSchoolLogoUrl(preset.logo);
+    if (preset.supportTeam) {
+      setSupportTeam(preset.supportTeam);
+      setSupportTeamUrl(preset.supportTeamUrl);
+      setSupportTeamSource(preset.supportTeamSource);
+    }
   }, []);
 
   // Analytics: track page view on mount + listen for hash changes
@@ -1676,7 +1703,9 @@ const App: React.FC = () => {
               Earn Your Associate's Degree in High School
             </h1>
             <p className="text-slate-300 text-sm md:text-base mt-1.5 max-w-xl">
-              Save up to $5,400 in tuition by earning college credit before graduation.
+              Save up to ${MAX_MODELED_SAVINGS.toLocaleString()} in tuition &mdash; a full 60-credit
+              associate degree at ${ESTIMATED_TUITION_PER_CREDIT}/credit &mdash; by earning college
+              credit before graduation.
             </p>
           </div>
 
@@ -1720,6 +1749,18 @@ const App: React.FC = () => {
       </div>
 
       <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
+
+        {/* Demo-data disclaimer — accuracy is the product; never let a viewer
+            mistake the sample catalog for their school's official requirements. */}
+        <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-amber-900">
+            <span className="font-bold">Demo data.</span> Course lists, credit equivalencies, and the
+            ${ESTIMATED_TUITION_PER_CREDIT}/credit tuition figure are sample values used to show how the
+            planner works. Verify everything against the current {previewSchoolName !== 'Your School' ? previewSchoolName : 'school'},
+            district, and university catalogs before using this for official advising.
+          </p>
+        </div>
 
         {/* SECTION 1: DEGREE PROGRESS — 3 KEY STATS */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2605,22 +2646,37 @@ const App: React.FC = () => {
             <h2 className="text-2xl font-bold">Academic Support Team</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-             {COUNSELORS.map((counselor, idx) => (
+             {supportTeam.map((counselor, idx) => (
                 <div key={idx} className="bg-slate-800 p-4 rounded-lg border border-slate-700 hover:border-orange-500 transition-colors group">
                    <h3 className="font-bold text-lg text-white group-hover:text-orange-400 transition-colors">{counselor.name}</h3>
                    <p className="text-slate-300 text-sm font-medium mb-1">{counselor.role}</p>
                    {counselor.assignment && (
                      <p className="text-xs text-slate-500 uppercase tracking-wide font-bold mb-3">{counselor.assignment}</p>
                    )}
-                   <a href={`mailto:${counselor.email}`} className="flex items-center text-sm text-slate-400 hover:text-white transition-colors">
-                     <Mail className="w-4 h-4 mr-2" />
-                     {counselor.email}
-                   </a>
+                   {counselor.email ? (
+                     <a href={`mailto:${counselor.email}`} className="flex items-center text-sm text-slate-400 hover:text-white transition-colors">
+                       <Mail className="w-4 h-4 mr-2" />
+                       {counselor.email}
+                     </a>
+                   ) : supportTeamUrl ? (
+                     <a href={supportTeamUrl} target="_blank" rel="noopener noreferrer" className="flex items-center text-sm text-slate-400 hover:text-white transition-colors">
+                       <Mail className="w-4 h-4 mr-2" />
+                       Contact via school site
+                     </a>
+                   ) : null}
                 </div>
              ))}
           </div>
           <div className="mt-6 pt-6 border-t border-slate-800 text-center text-sm text-slate-500">
              <p>Consult these counselors to ensure you are on track to reach your university goals.</p>
+             {supportTeamSource && supportTeamUrl && (
+               <p className="mt-2 text-xs text-slate-600">
+                 Names and caseload assignments from the{' '}
+                 <a href={supportTeamUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-400">
+                   {supportTeamSource}
+                 </a>. Contact details are not republished here — use the school page.
+               </p>
+             )}
           </div>
         </div>
 
@@ -2630,14 +2686,20 @@ const App: React.FC = () => {
       {!ctaDismissed && (
         <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center gap-4 px-4 py-3 sm:px-6 bg-gradient-to-r from-slate-900 to-indigo-950 border-t border-indigo-800 shadow-2xl">
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-bold text-white leading-tight">Want this at your school?</div>
-            <div className="text-xs text-slate-300 mt-0.5 hidden sm:block">Get a branded planner live for your students in 48 hours.</div>
+            <div className="text-sm font-bold text-white leading-tight">
+              {feedbackMode ? 'What did I get wrong?' : 'Want this at your school?'}
+            </div>
+            <div className="text-xs text-slate-300 mt-0.5 hidden sm:block">
+              {feedbackMode
+                ? 'No pitch — I want the parts that are wrong, missing, or useless in a real counseling session.'
+                : 'Get a branded planner live for your students in 48 hours.'}
+            </div>
           </div>
           <a
-            href={BOOKING_URL}
+            href={feedbackMode ? feedbackMailto(previewSchoolName) : BOOKING_URL}
             className="flex-shrink-0 inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-white px-5 py-2.5 text-sm font-extrabold transition-colors shadow-lg whitespace-nowrap"
           >
-            Schedule a 15-Min Call
+            {feedbackMode ? 'Send Feedback' : 'Schedule a 15-Min Call'}
             <ArrowRight className="w-4 h-4" />
           </a>
           <button
