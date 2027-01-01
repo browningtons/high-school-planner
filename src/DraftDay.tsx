@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Download, DollarSign, FileText, GraduationCap, School, Sparkles, Upload, Users } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import { ESTIMATED_TUITION_PER_CREDIT, SCHOOL_PRESETS, SKILL_PATHS, YEAR_LABELS } from './schoolData';
 import type { SkillPath } from './schoolData';
 import {
@@ -36,7 +35,8 @@ const STUDENT_TABLE_LIMIT = 100;
 
 // One-page class summary for principals/admins: headline stats, pathway
 // distribution, and the top of the section-demand table.
-function downloadSummaryPdf(result: DraftResult, school: SchoolPreset | null) {
+async function downloadSummaryPdf(result: DraftResult, school: SchoolPreset | null) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'letter' }); // 612 x 792
   const ml = 48;
   const headerColor = school?.colors[0] ?? '#0f172a';

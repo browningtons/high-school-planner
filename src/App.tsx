@@ -1,6 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import { Zap, Heart, Briefcase, CheckCircle, Circle, BookOpen, GraduationCap, AlertTriangle, School, Award, ChevronDown, ChevronUp, Search, Mail, User, Upload, Download, X, Copy, Check, DollarSign, ArrowRight, Lock, Unlock, Star } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import {
   ALL_COURSES,
   ESTIMATED_TUITION_PER_CREDIT,
@@ -11,7 +10,8 @@ import {
   YEAR_LABELS,
 } from './schoolData';
 import type { GenEdCategory, HighSchoolCourse, SkillPath, SupportContact, YearBucket, YearlySchedule } from './schoolData';
-import DraftDay from './DraftDay';
+
+const DraftDay = lazy(() => import('./DraftDay'));
 
 // --- DATA STRUCTURES ---
 
@@ -1170,8 +1170,9 @@ const App: React.FC = () => {
     setTimeout(() => setOptimizeAnimColumns(new Set()), 1200);
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     trackEvent('pdf_download', { pathwayId: selectedPathId });
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
     const pageW = 612;
     const ml = 36;
@@ -1671,7 +1672,11 @@ const App: React.FC = () => {
   }
 
   if (showDraftView) {
-    return <DraftDay onBack={() => { window.location.hash = ''; setShowDraftView(false); }} />;
+    return (
+      <Suspense fallback={null}>
+        <DraftDay onBack={() => { window.location.hash = ''; setShowDraftView(false); }} />
+      </Suspense>
+    );
   }
 
   return (
